@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+
+<div class="row mb-3">
+    <div class="col-12">
+        <a href="/menu" class="btn btn-dark fw-bold"><i class="bi bi-arrow-left-circle"></i> Volver al Menú</a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12 text-center">
+        <h2 class="fw-bold">Armar Receta: <span style="color: #d97706;">{{ producto.nombre }}</span></h2>
+        <p class="text-muted">Asigna las cantidades a todos los ingredientes necesarios en un solo paso.</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow-lg" style="border: none; border-radius: 10px; overflow: hidden;">
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); color: #ffc107; border: none;">
+                <span><i class="bi bi-ui-checks-grid"></i> Ingredientes del Almacén</span>
+            </div>
+            
+            <div class="card-body p-0">
+                <form action="/receta/{{ producto.id }}" method="POST" id="formRecetaMasiva">
+                    <!-- DIV CON SCROLL: Para que si hay 100 insumos, la página no se haga infinita -->
+                    <div class="table-responsive" style="max-height: 55vh; overflow-y: auto;">
+                        <table class="table table-hover table-striped m-0">
+                            <!-- El sticky-top hace que el título de las columnas siempre se vea al bajar -->
+                            <thead class="table-dark sticky-top">
+                                <tr>
+                                    <th>Ingrediente</th>
+                                    <th>Unidad</th>
+                                    <th class="text-center" style="width: 250px;">Cantidad a descontar por venta</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for insumo in insumos %}
+                                <tr>
+                                    <td class="align-middle fw-bold">{{ insumo.nombre }}</td>
+                                    <td class="align-middle text-muted">{{ insumo.unidad_medida }}</td>
+                                    <td class="align-middle text-center">
+                                        <!-- AQUÍ ESTÁ LA MAGIA: Flask lee el diccionario y si ya tenía cantidad, la pone -->
+                                        <input type="number" step="0.01" min="0" 
+                                               name="insumo_{{ insumo.id }}" 
+                                               class="form-control text-center fw-bold" 
+                                               style="border-color: #ffc107; background-color: #fdfbf5;" 
+                                               value="{{ cantidades_actuales.get(insumo.id, '') }}" 
+                                               placeholder="0">
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center py-4 text-muted">No hay insumos registrados en el sistema.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Botón de guardado abajo -->
+                    <div class="card-footer bg-light text-end p-3 border-top">
+                        <button type="submit" class="btn btn-lg fw-bold px-5" style="background-color: #ffc107; color: #000;">
+                            GUARDAR RECETA MASIVA <i class="bi bi-check2-all"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <!-- Formulario para agregar -->
+    <div class="col-md-4">
+        <div class="card shadow-sm mb-4" style="border: none; border-radius: 10px; overflow: hidden;">
+            <!-- El encabezado con gradiente -->
+            <div class="card-header fw-bold" style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); color: #ffc107; border: none;">
+                <i class="bi bi-box-seam"></i> Nuevo Insumo
+            </div>
+            <!-- El cuerpo del formulario -->
+            <div class="card-body bg-white">
+                <form action="/insumos" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nombre del Insumo</label>
+                        <input type="text" name="nombre" class="form-control" placeholder="Ej. Pan de Perro" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Unidad de Medida</label>
+                        <select name="unidad" class="form-select">
+                            <option value="Unidad">Unidad</option>
+                            <option value="Gramos">Gramos (g)</option>
+                            <option value="Litros">Litros (L)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-bold">Stock Inicial</label>
+                            <input type="number" step="0.01" name="stock" class="form-control" value="0" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-bold">Stock Mínimo</label>
+                            <input type="number" step="0.01" name="stock_minimo" class="form-control" value="5" required>
+                        </div>
+                    </div>
+                    
+                    <!-- Botón Amarillo Nuñez -->
+                    <button type="submit" class="btn w-100 fw-bold" style="background-color: #ffc107; color: #000;">
+                        Guardar Insumo <i class="bi bi-save"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla para ver lo que tenemos -->
+    <div class="col-md-8">
+        <div class="card shadow-sm" style="border: none; border-radius: 10px;">
+            <div class="card-body">
+                <h4 class="card-title fw-bold mb-4" style="color: #1a1a1a;">Inventario Actual</h4>
+                <div class="table-responsive">
+                    <table class="table table-hover mt-3">
+                        <thead style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); color: #ffc107;">
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Stock Actual</th>
+                                <th>Mínimo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                    <tbody>
+                        {% for insumo in insumos %}
+                        <tr>
+                            <td>{{ insumo.id }}</td>
+                            <td>{{ insumo.nombre }}</td>
+                            <td class="fw-bold">{{ insumo.stock_actual }} {{ insumo.unidad_medida }}</td>
+                            <td>{{ insumo.stock_minimo }}</td>
+                            <td>
+                                {% if insumo.stock_actual <= insumo.stock_minimo %}
+                                    <span class="badge bg-danger">¡Comprar!</span>
+                                {% else %}
+                                    <span class="badge bg-success">Bien</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-3">
+                                <!-- BOTÓN DE LAPICITO (Auditoría/Edición) -->
+                                <button class="btn btn-sm btn-warning text-dark fw-bold me-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPass{{ insumo.id }}" title="Editar / Auditar">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                <!-- BOTÓN DE BASURA -->
+                                <a href="/eliminar_insumo/{{ insumo.id }}" class="btn btn-sm btn-outline-danger fw-bold shadow-sm" onclick="return confirm('¿Seguro que quieres borrar este insumo?');" title="Eliminar">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+
+                                <!-- MODAL PARA PEDIR CONTRASEÑA -->
+                                <div class="modal fade text-start" id="modalPass{{ insumo.id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-sm modal-dialog-centered">
+                                        <div class="modal-content border-warning">
+                                            <div class="modal-header bg-dark text-warning">
+                                                <h6 class="modal-title fw-bold"><i class="bi bi-shield-lock"></i> Seguridad</h6>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <form action="/verificar_inventario/{{ insumo.id }}" method="POST">
+                                                <div class="modal-body text-center">
+                                                    <p class="small text-muted mb-2">Ingresa tu contraseña de jefe para editar <b>{{ insumo.nombre }}</b>:</p>
+                                                    <input type="password" name="admin_password" class="form-control text-center fw-bold" placeholder="****" required autofocus>
+                                                </div>
+                                                <div class="modal-footer p-1">
+                                                    <button type="submit" class="btn btn-warning w-100 fw-bold">Acceder al Inventario</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

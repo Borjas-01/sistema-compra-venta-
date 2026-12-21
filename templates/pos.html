@@ -1,0 +1,527 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .img-categoria {
+        width: 75px;
+        height: 65px;
+        object-fit: contain;
+        display: block;
+        margin: 0 auto 5px;
+    }
+</style>
+
+<!-- FORMULARIO INVISIBLE PARA PYTHON -->
+<form action="/pos" method="POST" id="formVenta">
+    <input type="hidden" name="pedido_json" id="inputPedidoJSON" value="[]">
+    <input type="hidden" name="tasa_manual_form" id="inputTasaOculta" value="{{ tasa }}">
+    <input type="hidden" name="metodo_pago_resumen" id="inputMetodoOculto" value="">
+    <input type="hidden" name="fecha_atrasada" id="inputFechaOculta" value="">
+    <div id="dataMapaRecetas" data-json='{{ mapa_recetas | tojson | safe }}' style="display: none;"></div>
+</form>
+
+<div class="row g-3">
+    <!-- ========================================== -->
+    <!-- PANEL IZQUIERDO: MENÚ TÁCTIL -->
+    <!-- ========================================== -->
+    <div class="col-md-7 col-lg-8">
+        
+        <!-- CABECERA -->
+        <div class="d-flex justify-content-between align-items-center mb-3 bg-white p-3 rounded shadow-sm border" style="border-color: #e0e0e0;">
+            <h4 class="fw-bold text-dark m-0"><i class="bi bi-ui-radios-grid text-warning"></i> Pantalla de Pedidos</h4>
+            <div class="input-group input-group-sm" style="width: 200px;">
+                <span class="input-group-text bg-warning text-dark fw-bold border-warning">Tasa BCV:</span>
+                <input type="number" step="0.01" id="tasaManualVis" class="form-control fw-bold text-center text-dark border-warning" value="{{ tasa }}" oninput="actualizarTasa()" style="background-color: #fffaf0;">
+                <span class="input-group-text bg-warning text-dark fw-bold border-warning">Bs.</span>
+            </div>
+        </div>
+
+        <!-- PESTAÑAS (BOTONES DE CATEGORÍA) -->
+<ul class="nav nav-pills mb-4 d-flex gap-2" id="pills-tab" role="tablist">
+
+    {% set categorias_agrupadas = productos | groupby('categoria.nombre') %}
+
+    {% for categoria, prods in categorias_agrupadas %}
+
+        {% set cat_low = categoria|lower %}
+
+        {% set imagen = 'Hamburguesa.png' if 'hamburguesa' in cat_low
+        else 'Perro Caliente.png' if 'perro' in cat_low
+        else 'Jugos.png' if 'jugo' in cat_low or 'bebida' in cat_low
+        else 'Combo.png' if 'combo' in cat_low
+        else 'Salchipapas.png' if 'salchipapa' in cat_low or 'papa' in cat_low
+        else 'Choripan.png' if 'choripan' in cat_low or 'pepito' in cat_low
+        else 'Refresco.png' if 'refresco' in cat_low or 'bebida' in cat_low
+        else 'comida.png' %}
+
+        <li class="nav-item flex-fill" role="presentation">
+
+            <button class="nav-link w-100 fw-bold shadow-sm p-3 {% if loop.first %}active bg-warning text-dark border-warning{% else %}bg-white text-dark border{% endif %}"
+                    style="border-radius: 12px; font-size: 1rem; transition: 0.2s;"
+                    id="pills-{{ loop.index }}-tab"
+                    data-bs-toggle="pill"
+                    data-bs-target="#pills-{{ loop.index }}"
+                    type="button"
+                    role="tab"
+                    onclick="cambiarColorPestaña(this)">
+
+                <img src="{{ url_for('static', filename='img/' + imagen) }}"
+                     class="img-categoria"
+                     alt="{{ categoria }}">
+
+                <span style="color: #1a1a1a !important;">
+                    {{ categoria }}
+                </span>
+
+            </button>
+
+        </li>
+
+    {% endfor %}
+
+</ul>
+
+        <!-- LOS PRODUCTOS -->
+        <div class="tab-content" id="pills-tabContent">
+            {% for categoria, prods in categorias_agrupadas %}
+            <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="pills-{{ loop.index }}" role="tabpanel">
+                <div class="row g-3">
+                    {% for prod in prods %}
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="card h-100 shadow-sm border bg-white" style="cursor: pointer; border-color: #e0e0e0;" 
+                             data-id="{{ prod.id }}" data-nombre="{{ prod.nombre }}" data-precio="{{ prod.precio_usd }}"
+                             onclick="abrirConfigurador(this.dataset.id, this.dataset.nombre, parseFloat(this.dataset.precio))">
+                            
+                            <div class="card-body text-center p-3 d-flex flex-column justify-content-between">
+                                <h6 class="text-dark fw-bold lh-sm mb-1" style="font-size: 0.95rem;">{{ prod.nombre }}</h6>
+                                
+                                <!-- NUEVO: DESPLEGABLE SI ES COMBO -->
+                                {% if prod.es_combo %}
+                                <div class="mb-2" onclick="event.stopPropagation();">
+                                    <a data-bs-toggle="collapse" href="#detallesCombo{{ prod.id }}" class="text-primary small text-decoration-none fw-bold">
+                                        <i class="bi bi-info-circle"></i> Ver contenido
+                                    </a>
+                                    <div class="collapse mt-1 text-start bg-light border rounded p-1" id="detallesCombo{{ prod.id }}" style="font-size: 0.75rem;">
+                                        <ul class="list-unstyled mb-0 text-muted">
+                                            {% for item in info_combos.get(prod.id, []) %}
+                                            <li>• {{ item }}</li>
+                                            {% else %}
+                                            <li>Sin detalles</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                <span class="badge w-100 fs-6 py-2 shadow-sm mt-auto" style="background-color: #ffc107; color: black; border-radius: 8px;">${{ "%.2f"|format(prod.precio_usd) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div> <!-- FIN PANEL IZQUIERDO -->
+
+    <!-- ========================================== -->
+    <!-- PANEL DERECHO: LA COMANDA -->
+    <!-- ========================================== -->
+    <div class="col-md-5 col-lg-4">
+        <!-- Mantengo el diseño oscuro Premium que te gustaba para la orden -->
+        <div class="card shadow-lg sticky-top d-flex flex-column" style="top: 20px; background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%); border: 2px solid #ffc107; height: 85vh; border-radius: 16px;">
+            <div class="card-header bg-transparent border-bottom p-3" style="border-color: #444 !important; border-bottom: 2px solid #ffc107 !important;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="m-0 fw-bold text-warning"><i class="bi bi-receipt"></i> Orden Actual</h5>
+                        <p class="m-0 mt-1" style="font-size: 0.75rem; color: #999;">Detalles del pedido</p>
+                    </div>
+                    <button class="btn btn-sm btn-danger fw-bold shadow-sm" onclick="vaciarCarrito()"><i class="bi bi-trash-fill"></i></button>
+                </div>
+            </div>
+            
+            <div class="card-body p-2" style="overflow-y: auto; flex-grow: 1;" id="listaComanda">
+                <div class="text-center mt-5" style="color: #6c757d;">
+                    <i class="bi bi-cart-x fs-1"></i><br>Comanda vacía.
+                </div>
+            </div>
+
+            <div class="card-footer bg-transparent border-top p-3" style="border-color: #ffc107 !important;">
+                <div class="d-flex justify-content-between text-white fw-bold fs-4 mb-1">
+                    <span>Total:</span><span class="text-success" id="totalUsdUI">$0.00</span>
+                </div>
+                <div class="d-flex justify-content-between text-white-50 fs-6 mb-3">
+                    <span>Bs:</span><span id="totalBsUI">0.00 Bs</span>
+                </div>
+                <button type="button" id="btnAbrirModalPago" class="btn w-100 fw-bold text-dark py-3 shadow" style="background-color: #ffc107; font-size: 1.2rem; border-radius: 10px;" disabled data-bs-toggle="modal" data-bs-target="#modalPagos">
+                    FACTURAR ORDEN <i class="bi bi-arrow-right-circle-fill"></i>
+                </button>
+            </div>
+        </div>
+    </div> <!-- FIN PANEL DERECHO -->
+</div>
+
+
+<!-- ========================================== -->
+<!-- MODAL: CONFIGURAR CANTIDAD Y EXCLUSIONES -->
+<!-- ========================================== -->
+<div class="modal fade" id="modalConfigurador" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0" style="background-color: #ffffff; border-radius: 16px;">
+            <div class="modal-header bg-light border-bottom" style="border-bottom: 3px solid #ffc107 !important;">
+                <h5 class="modal-title fw-bold text-dark" id="confTitulo">Producto</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-dark p-4">
+                <div class="text-center mb-4">
+                    <h6 class="text-muted fw-bold">Cantidad a ordenar:</h6>
+                    <div class="d-flex justify-content-center align-items-center gap-3 mt-2">
+                        <button class="btn btn-danger fs-4 px-3 py-1 shadow-sm" onclick="modCantidad(-1)">-</button>
+                        <input type="number" id="confCant" class="form-control text-center fs-3 fw-bold bg-white text-dark border-0" value="1" readonly style="width: 80px;">
+                        <button class="btn btn-success fs-4 px-3 py-1 shadow-sm" onclick="modCantidad(1)">+</button>
+                    </div>
+                </div>
+                
+                <h6 class="text-danger fw-bold border-bottom border-secondary pb-2 mb-3"><i class="bi bi-x-circle"></i> Exclusiones (Quitar ingredientes):</h6>
+                <div style="max-height: 200px; overflow-y: auto;" class="border rounded p-3 bg-light" id="cajaExclusiones">
+                    {% for insumo in insumos %}
+                    <div class="form-check form-switch mb-2 d-none item-excl-dinamico" data-insumo-id="{{ insumo.id }}">
+                        <input class="form-check-input check-excl-item border-danger shadow-sm" type="checkbox" value="{{ insumo.id }}" data-nombre="{{ insumo.nombre }}" style="cursor: pointer;">
+                        <label class="form-check-label text-dark fw-bold small ms-2" style="cursor: pointer;">{{ insumo.nombre }}</label>
+                    </div>
+                    {% endfor %}
+                    <p class="text-muted small text-center my-2 d-none" id="msgSinInsumos">Este producto no tiene ingredientes modificables.</p>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top p-3">
+                <button type="button" class="btn w-100 fw-bold fs-5 text-dark shadow-sm" style="background-color: #ffc107; border-radius: 10px;" onclick="agregarAlCarrito()">
+                    Añadir a la Comanda <i class="bi bi-plus-circle"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL FINAL DE PAGOS (BLANCO) -->
+<!-- ========================================== -->
+<div class="modal fade" id="modalPagos" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-xl border-0" style="border-radius: 16px; background-color: #ffffff;">
+            <div class="modal-header bg-light border-bottom" style="border-bottom: 3px solid #ffc107 !important;">
+                <h4 class="modal-title fw-bold text-dark"><i class="bi bi-wallet2 text-success"></i> Procesar Pago</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                
+                <div style="background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%); border-radius: 12px; padding: 1.5rem; text-align: center; margin-bottom: 2rem; box-shadow: 0 8px 24px rgba(255, 193, 7, 0.3);">
+                    <span style="color: #1a1a1a; font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 0.5rem;">Monto Total a Pagar</span>
+                    <h1 class="display-3 fw-bold mb-0 text-dark" id="modalTotalUsd">$0.00</h1>
+                    <span id="modalTotalBs" style="color: #1a1a1a; font-weight: 800; font-size: 1.1rem; display: block; margin-top: 0.5rem;">0.00 Bs</span>
+                </div>
+
+                <!-- Switches de pagos -->
+                <div class="d-flex flex-wrap gap-2 mb-4 justify-content-center">
+                    <div class="form-check form-switch p-2 bg-light border rounded shadow-sm"><input class="form-check-input ms-1 border-success" type="checkbox" id="swEfUsd" onchange="togglePago('divEfUsd')"><label class="form-check-label small fw-bold text-dark ms-2" for="swEfUsd">Efec ($)</label></div>
+                    <div class="form-check form-switch p-2 bg-light border rounded shadow-sm"><input class="form-check-input ms-1 border-success" type="checkbox" id="swZelle" onchange="togglePago('divZelle')"><label class="form-check-label small fw-bold text-dark ms-2" for="swZelle">Zelle</label></div>
+                    <!-- NUEVO SWITCH BINANCE -->
+                    <div class="form-check form-switch p-2 bg-light border rounded shadow-sm"><input class="form-check-input ms-1" type="checkbox" id="swBinance" onchange="togglePago('divBinance')" style="border-color: #f3ba2f;"><label class="form-check-label small fw-bold ms-2" style="color: #d49a15;" for="swBinance">Binance</label></div>
+                    
+                    <div class="form-check form-switch p-2 bg-light border rounded shadow-sm"><input class="form-check-input ms-1 border-primary" type="checkbox" id="swPm" onchange="togglePago('divPm')"><label class="form-check-label small fw-bold text-dark ms-2" for="swPm">P. Móvil</label></div>
+                    <div class="form-check form-switch p-2 bg-light border rounded shadow-sm"><input class="form-check-input ms-1 border-primary" type="checkbox" id="swPunto" onchange="togglePago('divPunto')"><label class="form-check-label small fw-bold text-dark ms-2" for="swPunto">Punto</label></div>
+                    <div class="form-check form-switch p-2 bg-light border rounded shadow-sm"><input class="form-check-input ms-1 border-primary" type="checkbox" id="swEfBs" onchange="togglePago('divEfBs')"><label class="form-check-label small fw-bold text-dark ms-2" for="swEfBs">Efec (Bs)</label></div>
+                    <div class="form-check form-switch p-2 bg-light border rounded shadow-sm"><input class="form-check-input ms-1 border-danger" type="checkbox" id="swBio" onchange="togglePago('divBio')"><label class="form-check-label small fw-bold text-danger ms-2" for="swBio">Biopago</label></div>
+                </div>
+
+                <!-- Cajas de texto de pago (Ajustadas a col-4 para que quepan 3 por fila) -->
+                <div class="row g-2 text-start mb-4">
+                    <div class="col-4" id="divEfUsd" style="display: none;"><label class="small fw-bold text-success mb-1">Efectivo ($)</label><input type="number" step="0.01" id="uiPagoEfUsd" class="form-control border-success fw-bold text-center text-dark bg-white shadow-sm" oninput="calcularVueltoModal()"></div>
+                    <div class="col-4" id="divZelle" style="display: none;"><label class="small fw-bold text-success mb-1">Zelle ($)</label><input type="number" step="0.01" id="uiPagoZelle" class="form-control border-success fw-bold text-center text-dark bg-white shadow-sm" oninput="calcularVueltoModal()"></div>
+                    <!-- NUEVA CAJA BINANCE -->
+                    <div class="col-4" id="divBinance" style="display: none;"><label class="small fw-bold mb-1" style="color: #d49a15;">Binance ($)</label><input type="number" step="0.01" id="uiPagoBinance" class="form-control fw-bold text-center text-dark bg-white shadow-sm" style="border-color: #f3ba2f;" oninput="calcularVueltoModal()"></div>
+                    
+                    <div class="col-4" id="divPm" style="display: none;"><label class="small fw-bold text-primary mb-1">P. Móvil (Bs)</label><input type="number" step="0.01" id="uiPagoPm" class="form-control border-primary fw-bold text-center text-dark bg-white shadow-sm" oninput="calcularVueltoModal()"></div>
+                    <div class="col-4" id="divPunto" style="display: none;"><label class="small fw-bold text-primary mb-1">Punto (Bs)</label><input type="number" step="0.01" id="uiPagoPunto" class="form-control border-primary fw-bold text-center text-dark bg-white shadow-sm" oninput="calcularVueltoModal()"></div>
+                    <div class="col-4" id="divEfBs" style="display: none;"><label class="small fw-bold text-primary mb-1">Efec (Bs)</label><input type="number" step="0.01" id="uiPagoEfBs" class="form-control border-primary fw-bold text-center text-dark bg-white shadow-sm" oninput="calcularVueltoModal()"></div>
+                    <div class="col-4" id="divBio" style="display: none;"><label class="small fw-bold text-danger mb-1">Biopago (Bs)</label><input type="number" step="0.01" id="uiPagoBio" class="form-control border-danger fw-bold text-center text-dark bg-white shadow-sm" oninput="calcularVueltoModal()"></div>
+                </div>
+
+                <div class="p-3 text-center border rounded shadow-sm" style="background-color: #f8f9fa;">
+                    <span class="text-dark fw-bold" id="modalEstadoTxt">Falta por cobrar:</span><br>
+                    <h2 class="fw-bold text-danger mb-0 mt-1" id="modalRestanteUsd">$0.00</h2>
+                </div>
+
+                {% if session.get('user_rol') == 'admin' %}
+                <div class="form-check form-switch mt-4 bg-light p-2 rounded border border-danger shadow-sm">
+                    <input class="form-check-input ms-1 border-danger" type="checkbox" id="switchAtrasada" onchange="toggleFechaAtrasada()">
+                    <label class="form-check-label fw-bold ms-2 small text-danger"><i class="bi bi-clock-history"></i> Registrar Venta Atrasada</label>
+                </div>
+                <div id="divAtrasada" class="p-3 border border-danger rounded mt-2 bg-white shadow-sm" style="display: none;">
+                    <label class="small fw-bold text-dark">Fecha de la venta:</label>
+                    <input type="datetime-local" id="uiFechaAtrasada" class="form-control form-control-sm border-danger mb-2 text-dark bg-light">
+                    <label class="small fw-bold text-dark">Contraseña del Jefe:</label>
+                    <input type="password" id="uiPassAtrasada" class="form-control form-control-sm border-danger text-dark bg-light" placeholder="Clave de seguridad">
+                </div>
+                {% endif %}
+
+            </div>
+            <div class="modal-footer bg-light border-top p-3 justify-content-between">
+                <button type="button" class="btn btn-outline-dark fw-bold shadow-sm" data-bs-dismiss="modal"><i class="bi bi-x-circle"></i> Cancelar</button>
+                <button type="button" class="btn btn-success fw-bold px-5 py-2 fs-5 shadow" id="btnProcesarVenta" disabled onclick="enviarFormulario()">
+                    <i class="bi bi-printer-fill"></i> CONFIRMAR PAGO
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- PANEL FLOTANTE DE STOCK CRÍTICO (Abajo Izquierda) -->
+<!-- ========================================== -->
+{% if insumos_criticos %}
+<div class="position-fixed bottom-0 start-0 p-3" style="z-index: 1040;">
+    <div class="card shadow-lg border-danger" style="background-color: #1a1a1a; max-width: 250px;">
+        <div class="card-header bg-danger text-white fw-bold py-2 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-exclamation-octagon-fill"></i> ¡Stock Crítico!</span>
+            <!-- Botón para ocultarlo si fastidia mucho en hora pico -->
+            <button type="button" class="btn-close btn-close-white" style="font-size: 0.7rem;" onclick="this.parentElement.parentElement.style.display='none'"></button>
+        </div>
+        <div class="card-body p-2" style="max-height: 150px; overflow-y: auto;">
+            <ul class="list-group list-group-flush bg-transparent">
+                {% for critico in insumos_criticos %}
+                <li class="list-group-item bg-transparent text-white p-1" style="font-size: 0.8rem; border-bottom: 1px solid #444;">
+                    <span class="text-warning fw-bold">{{ critico.nombre }}</span><br>
+                    Quedan: <span class="text-danger fw-bold">{{ critico.stock_actual }} {{ critico.unidad_medida }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+    let carrito = []; 
+    let totalGeneralUsd = 0;
+    let prodTemp = {};
+    
+    let MAPA_RECETAS = {};
+    try {
+        let jsonData = document.getElementById('dataMapaRecetas').getAttribute('data-json');
+        MAPA_RECETAS = JSON.parse(jsonData);
+    } catch (e) { console.error("Error cargando mapa"); }
+
+    function cambiarColorPestaña(btn) {
+        document.querySelectorAll('#pills-tab .nav-link').forEach(el => { 
+            el.classList.remove('bg-warning', 'text-dark', 'active', 'border-warning'); 
+            el.classList.add('bg-white', 'text-dark'); 
+        });
+        btn.classList.remove('bg-white'); 
+        btn.classList.add('bg-warning', 'text-dark', 'active', 'border-warning');
+    }
+
+    function actualizarTasa() {
+        document.getElementById('inputTasaOculta').value = document.getElementById('tasaManualVis').value;
+        renderizarCarrito();
+    }
+
+    function abrirConfigurador(id, nombre, precio) {
+        prodTemp = { id: id, nombre: nombre, precio: precio };
+        document.getElementById('confTitulo').innerText = nombre;
+        document.getElementById('confCant').value = 1;
+        
+        document.querySelectorAll('.check-excl-item').forEach(chk => chk.checked = false);
+        document.querySelectorAll('.item-excl-dinamico').forEach(div => div.classList.add('d-none'));
+        document.getElementById('msgSinInsumos').classList.add('d-none');
+
+        let insumosDelProducto = MAPA_RECETAS[id] || []; 
+        if (insumosDelProducto.length > 0) {
+            insumosDelProducto.forEach(insumoId => {
+                let divInsumo = document.querySelector(`.item-excl-dinamico[data-insumo-id="${insumoId}"]`);
+                if(divInsumo) divInsumo.classList.remove('d-none');
+            });
+        } else {
+            document.getElementById('msgSinInsumos').classList.remove('d-none');
+        }
+        
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalConfigurador')).show();
+    }
+
+    function modCantidad(delta) {
+        let input = document.getElementById('confCant');
+        let val = parseInt(input.value) + delta;
+        if(val >= 1) input.value = val;
+    }
+
+    function agregarAlCarrito() {
+        let cant = parseInt(document.getElementById('confCant').value);
+        let exclIds = [];
+        let exclNoms = [];
+        document.querySelectorAll('.check-excl-item').forEach(chk => {
+            if(chk.checked && !chk.parentElement.classList.contains('d-none')) { 
+                exclIds.push(parseInt(chk.value)); 
+                exclNoms.push(chk.getAttribute('data-nombre')); 
+            }
+        });
+
+        carrito.push({ id: prodTemp.id, nombre: prodTemp.nombre, precio: prodTemp.precio, cantidad: cant, exclusiones: exclIds, exclNombres: exclNoms });
+        
+        bootstrap.Modal.getInstance(document.getElementById('modalConfigurador')).hide();
+        renderizarCarrito();
+    }
+
+    function eliminarDelCarrito(index) {
+        carrito.splice(index, 1);
+        renderizarCarrito();
+    }
+
+    function vaciarCarrito() {
+        // Usa la nueva función global moderna en vez del feo 'confirm'
+        mostrarConfirmacion('¿Seguro que deseas limpiar y vaciar toda la comanda?', function() {
+            carrito = []; 
+            renderizarCarrito();
+        });
+    }
+
+    function renderizarCarrito() {
+        let divLista = document.getElementById('listaComanda');
+        let tasa = parseFloat(document.getElementById('inputTasaOculta').value) || 1;
+        totalGeneralUsd = 0;
+
+        if (carrito.length === 0) {
+            divLista.innerHTML = '<div class="text-center mt-5" style="color: #6c757d;"><i class="bi bi-cart-x fs-1"></i><br>Comanda vacía.</div>';
+            document.getElementById('totalUsdUI').innerText = "$0.00";
+            document.getElementById('totalBsUI').innerText = "0.00 Bs";
+            document.getElementById('btnAbrirModalPago').disabled = true; 
+            return;
+        }
+
+        let html = '';
+        carrito.forEach((p, index) => {
+            let subtotal = p.cantidad * p.precio;
+            totalGeneralUsd += subtotal;
+            let txtExcl = p.exclNombres.length > 0 ? `<div class="text-danger small fw-bold mt-1" style="font-size:0.75rem;">- Sin: ${p.exclNombres.join(', ')}</div>` : '';
+            html += `
+            <div class="bg-dark p-2 mb-2 rounded border border-secondary shadow-sm position-relative">
+                <button class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 px-2 py-0 rounded-circle" onclick="eliminarDelCarrito(${index})"><i class="bi bi-x"></i></button>
+                <div class="text-white pe-4">
+                    <strong class="d-block text-warning" style="font-size: 0.9rem;">${p.cantidad}x ${p.nombre}</strong>
+                    <small class="text-white-50">$${subtotal.toFixed(2)}</small>
+                    ${txtExcl}
+                </div>
+            </div>`;
+        });
+
+        divLista.innerHTML = html;
+        document.getElementById('totalUsdUI').innerText = "$" + totalGeneralUsd.toFixed(2);
+        document.getElementById('totalBsUI').innerText = (totalGeneralUsd * tasa).toFixed(2) + " Bs";
+        document.getElementById('modalTotalUsd').innerText = "$" + totalGeneralUsd.toFixed(2);
+        document.getElementById('modalTotalBs').innerText = (totalGeneralUsd * tasa).toFixed(2) + " Bs";
+        
+        document.getElementById('btnAbrirModalPago').disabled = false; 
+        calcularVueltoModal();
+    }
+
+    function togglePago(divId) {
+        let div = document.getElementById(divId);
+        div.style.display = (div.style.display === 'none') ? 'block' : 'none';
+        if(div.style.display === 'none') div.querySelector('input').value = ''; 
+        calcularVueltoModal();
+    }
+
+    function toggleFechaAtrasada() {
+        let div = document.getElementById('uiFechaAtrasada').parentElement; // Buscamos el div contenedor
+        div.style.display = document.getElementById('switchAtrasada').checked ? 'block' : 'none';
+        if(div.style.display === 'none') {
+            document.getElementById('uiFechaAtrasada').value = '';
+            document.getElementById('uiPassAtrasada').value = '';
+        }
+    }
+
+    function calcularVueltoModal() {
+        let tasa = parseFloat(document.getElementById('inputTasaOculta').value) || 1;
+        let efUsd = parseFloat(document.getElementById('uiPagoEfUsd').value) || 0;
+        let zelle = parseFloat(document.getElementById('uiPagoZelle').value) || 0;
+        let binUsd = parseFloat(document.getElementById('uiPagoBinance').value) || 0; // NUEVO
+        let pmBs = parseFloat(document.getElementById('uiPagoPm').value) || 0;
+        let puntoBs = parseFloat(document.getElementById('uiPagoPunto').value) || 0;
+        let efBs = parseFloat(document.getElementById('uiPagoEfBs').value) || 0;
+        let bioBs = parseFloat(document.getElementById('uiPagoBio').value) || 0;
+
+        let totalOrdenBs = Math.round((totalGeneralUsd * tasa) * 100) / 100;
+        
+        // Sumamos Binance a los dólares
+        let pagadoUsdEnBs = (efUsd + zelle + binUsd) * tasa;
+        let pagadoTotalBs = Math.round((pagadoUsdEnBs + pmBs + puntoBs + efBs + bioBs) * 100) / 100;
+        
+        let restanteBs = Math.round((totalOrdenBs - pagadoTotalBs) * 100) / 100;
+        let restanteUsd = restanteBs / tasa;
+
+        let txt = document.getElementById('modalEstadoTxt');
+        let num = document.getElementById('modalRestanteUsd');
+        let btn = document.getElementById('btnProcesarVenta');
+
+        if (totalGeneralUsd === 0) return;
+
+        if (restanteBs <= 0) { 
+            btn.disabled = false; 
+            if (restanteBs < 0) {
+                txt.innerText = "Cambio / Vuelto a dar:";
+                num.className = "fw-bold text-warning mb-0 mt-1";
+                num.innerText = "$" + Math.abs(restanteUsd).toFixed(2);
+            } else {
+                txt.innerText = "Estado de cobro:";
+                num.className = "fw-bold text-success mb-0 mt-1";
+                num.innerText = "¡Pago Exacto!";
+            }
+        } else {
+            btn.disabled = true; 
+            txt.innerText = "Falta por cobrar:";
+            num.className = "fw-bold text-danger mb-0 mt-1";
+            num.innerText = "$" + Math.abs(restanteUsd).toFixed(2);
+        }
+    }
+
+    function enviarFormulario() {
+        document.getElementById('inputPedidoJSON').value = JSON.stringify(carrito);
+        
+        let efUsd = parseFloat(document.getElementById('uiPagoEfUsd').value) || 0;
+        let zelle = parseFloat(document.getElementById('uiPagoZelle').value) || 0;
+        let binUsd = parseFloat(document.getElementById('uiPagoBinance').value) || 0; // NUEVO
+        let pmBs = parseFloat(document.getElementById('uiPagoPm').value) || 0;
+        let puntoBs = parseFloat(document.getElementById('uiPagoPunto').value) || 0;
+        let efBs = parseFloat(document.getElementById('uiPagoEfBs').value) || 0;
+        let bioBs = parseFloat(document.getElementById('uiPagoBio').value) || 0;
+        
+        let res = [];
+        if (efUsd > 0) res.push("Efec($): " + efUsd.toFixed(2));
+        if (zelle > 0) res.push("Zelle: " + zelle.toFixed(2));
+        if (binUsd > 0) res.push("Binance: " + binUsd.toFixed(2)); // NUEVO
+        if (pmBs > 0) res.push("PM: " + pmBs.toFixed(2) + "Bs");
+        if (puntoBs > 0) res.push("Punto: " + puntoBs.toFixed(2) + "Bs");
+        if (efBs > 0) res.push("Efec(Bs): " + efBs.toFixed(2) + "Bs");
+        if (bioBs > 0) res.push("Biopago: " + bioBs.toFixed(2) + "Bs");
+
+        document.getElementById('inputMetodoOculto').value = res.join(' | ') || 'No pagado';
+        
+        let switchAtrasada = document.getElementById('switchAtrasada');
+        if (switchAtrasada && switchAtrasada.checked) {
+            let fechaVal = document.getElementById('uiFechaAtrasada').value;
+            let passVal = document.getElementById('uiPassAtrasada').value;
+            
+            if (!fechaVal || !passVal) {
+                alert("Debes ingresar la fecha y tu contraseña para registrar una venta atrasada.");
+                return; 
+            }
+            document.getElementById('inputFechaOculta').value = fechaVal;
+            document.getElementById('inputPassOculta').value = passVal;
+        } else {
+            document.getElementById('inputFechaOculta').value = "";
+            if(document.getElementById('inputPassOculta')) document.getElementById('inputPassOculta').value = "";
+        }
+        
+        document.getElementById('formVenta').submit();
+    }
+    
+</script>
+{% endblock %}

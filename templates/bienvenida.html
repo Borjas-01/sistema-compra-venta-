@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    .welcome-container {
+        max-width: 1100px;
+        margin: 30px auto;
+    }
+
+    .welcome-hero {
+        background: linear-gradient(135deg, #171717, #292929);
+        color: white;
+        border-radius: 22px;
+        padding: 45px 30px;
+        text-align: center;
+        border-bottom: 6px solid #ffc107;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+
+    .welcome-logo {
+        width: 110px;
+        height: 110px;
+        object-fit: contain;
+        margin-bottom: 15px;
+    }
+
+    .welcome-hero h1 {
+        font-weight: 900;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        color: #ffc107;
+    }
+
+    .welcome-hero p {
+        color: #eeeeee;
+        font-size: 1.1rem;
+    }
+
+    .welcome-card {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        background: white;
+        color: #222;
+        border: 2px solid #eeeeee;
+        border-radius: 16px;
+        padding: 25px;
+        text-decoration: none;
+        height: 100%;
+        transition: 0.25s ease;
+    }
+
+    .welcome-card:hover {
+        transform: translateY(-5px);
+        border-color: #ffc107;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        color: #222;
+    }
+
+    .welcome-card.primary {
+        background: #ffc107;
+        border-color: #ffc107;
+    }
+
+    .welcome-icon {
+        font-size: 2.5rem;
+        color: #d99d00;
+        min-width: 55px;
+        text-align: center;
+    }
+
+    .welcome-card.primary .welcome-icon {
+        color: #171717;
+    }
+
+    .welcome-card h4 {
+        font-weight: 800;
+        margin-bottom: 5px;
+    }
+
+    .welcome-card p {
+        margin: 0;
+        color: #666;
+    }
+
+    .welcome-card.primary p {
+        color: #333;
+    }
+</style>
+
+<div class="welcome-container">
+
+    <div class="welcome-hero mb-4">
+        <img
+            src="{{ url_for('static', filename='img/logo.png') }}"
+            alt="Logo Núñez Burguer"
+            class="welcome-logo"
+        >
+
+        <h1>¡Bienvenido, {{ username }}!</h1>
+
+        <p>
+            Todo está listo para comenzar tu jornada.
+            <br>
+            ¿A dónde deseas ir?
+        </p>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-md-6">
+            <a href="{{ url_for('punto_de_venta') }}"
+               class="welcome-card primary">
+                <div class="welcome-icon">
+                    <i class="bi bi-cart3"></i>
+                </div>
+                <div>
+                    <h4>Caja</h4>
+                    <p>Realiza ventas y factura pedidos.</p>
+                </div>
+            </a>
+        </div>
+
+        {% if rol == 'admin' %}
+        <div class="col-md-6">
+            <a href="{{ url_for('gestionar_menu') }}"
+               class="welcome-card">
+                <div class="welcome-icon">
+                    <i class="bi bi-egg-fried"></i>
+                </div>
+                <div>
+                    <h4>Menú</h4>
+                    <p>Administra productos y categorías.</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6">
+            <a href="{{ url_for('gestionar_insumos') }}"
+               class="welcome-card">
+                <div class="welcome-icon">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <h4>Insumos</h4>
+                    <p>Controla el inventario del negocio.</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6">
+            <a href="{{ url_for('reportes_ventas') }}"
+               class="welcome-card">
+                <div class="welcome-icon">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <div>
+                    <h4>Reportes</h4>
+                    <p>Consulta ventas y resultados.</p>
+                </div>
+            </a>
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

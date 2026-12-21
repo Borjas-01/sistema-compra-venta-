@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block content %}
+
+
+<div class="row">
+    <!-- PANEL IZQUIERDO: Crear Cajero -->
+    <div class="col-md-4">
+        <div class="card shadow-sm mb-4" style="border: none; border-radius: 10px; overflow: hidden;">
+            <div class="card-header fw-bold" style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); color: #ffc107; border: none;">
+                <i class="bi bi-person-plus-fill"></i> Crear Nuevo Cajero
+            </div>
+            <div class="card-body bg-white">
+                <form action="/usuarios" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Usuario del Cajero</label>
+                        <input type="text" name="username" class="form-control" placeholder="Ej. caja2" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Contraseña Temporal</label>
+                        <input type="password" name="password" class="form-control" required>
+                        <small class="text-muted" style="font-size: 0.75rem;">El cajero podrá cambiarla luego en su perfil.</small>
+                    </div>
+                    <button type="submit" class="btn w-100 fw-bold" style="background-color: #ffc107; color: #000;">Crear Cajero <i class="bi bi-check-lg"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL DERECHO: Lista de Cajeros -->
+    <div class="col-md-8">
+        <div class="card shadow-sm" style="border: none; border-radius: 10px; overflow: hidden;">
+            <div class="card-header fw-bold" style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); color: #ffc107; border: none;">
+                <i class="bi bi-people-fill"></i> Cajeros del Sistema
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped m-0">
+                        <thead style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); color: #ffc107;">
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Rol</th>
+                            <th class="text-end pe-4">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cajero in cajeros %}
+                        <tr>
+                            <td class="align-middle fw-bold"><i class="bi bi-person-badge text-primary"></i> {{ cajero.username }}</td>
+                            <td class="align-middle"><span class="badge bg-secondary">Cajero</span></td>
+                            <td class="text-end pe-3">
+                                <!-- Botón Editar -->
+                                <button class="btn btn-sm btn-info text-white fw-bold shadow-sm me-1" data-bs-toggle="modal" data-bs-target="#modalEditar{{ cajero.id }}">
+                                    <i class="bi bi-pencil-square"></i> Editar
+                                </button>
+                                <!-- Botón Eliminar -->
+                                <a href="/eliminar_usuario/{{ cajero.id }}" class="btn btn-sm btn-outline-danger fw-bold shadow-sm" onclick="return confirm('¿Seguro que deseas eliminar a este cajero?');">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+
+                                <!-- MODAL PARA EDITAR CAJERO -->
+                                <div class="modal fade text-start" id="modalEditar{{ cajero.id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-sm modal-dialog-centered">
+                                        <div class="modal-content border-warning">
+                                            <div class="modal-header bg-dark text-warning">
+                                                <h6 class="modal-title fw-bold">Editar: {{ cajero.username }}</h6>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <form action="/editar_usuario/{{ cajero.id }}" method="POST">
+                                                <div class="modal-body">
+                                                    <label class="fw-bold small">Nombre de Usuario</label>
+                                                    <input type="text" name="username" class="form-control mb-3 border-secondary" value="{{ cajero.username }}" required>
+                                                    
+                                                    <label class="fw-bold small">Nueva Contraseña</label>
+                                                    <input type="password" name="password" class="form-control border-secondary" placeholder="Dejar en blanco para no cambiar">
+                                                </div>
+                                                <div class="modal-footer p-2">
+                                                    <button type="submit" class="btn btn-warning w-100 fw-bold">Guardar Cambios</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center py-4 text-muted">No hay cajeros adicionales registrados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

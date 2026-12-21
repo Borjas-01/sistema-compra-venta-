@@ -1,0 +1,97 @@
+/* ==========================================
+   Estilos Globales - Nuñez Burguer
+   ========================================== */
+
+:root {
+    --primary-dark: #0f0f0f;
+    --primary: #1a1a1a;
+    --secondary: #ffc107;
+    --secondary-dark: #e0a800;
+    --danger: #dc3545;
+    --success: #28a745;
+}
+
+body { 
+    background-color: #f4f6f9; 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    color: #333;
+    min-height: 100vh;
+}
+
+/* Scroll bar mejorado */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--secondary-dark); }
+
+::selection { background: var(--secondary); color: #000; }
+
+/* ------------------------------------------
+   Tarjetas (Cards) - PLANAS Y SIN SALTOS
+   ------------------------------------------ */
+.card { 
+    border: none; 
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08); /* Sombra suave fija */
+    overflow: hidden;
+}
+
+.card-header { 
+    font-weight: 700;
+    background-color: var(--primary) !important;
+    color: var(--secondary) !important;
+    border: none;
+    padding: 1rem;
+    font-size: 1.1rem;
+}
+
+/* ------------------------------------------
+   Tablas - PLANAS, MODERNAS Y SIN DEGRADADOS
+   ------------------------------------------ */
+.table { border-collapse: separate; border-spacing: 0; background: transparent; margin-bottom: 0; }
+.table thead th {
+    background-color: var(--primary) !important; /* Color plano oscuro */
+    color: var(--secondary) !important;          /* Letras amarillas */
+    font-weight: 700;
+    border: none;
+    border-bottom: 2px solid var(--secondary) !important; /* Rayita amarilla abajo */
+    padding: 1rem;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+.table tbody td { 
+    padding: 0.8rem 1rem; 
+    border-bottom: 1px solid #e0e0e0; 
+    vertical-align: middle; 
+}
+.table tbody tr:hover { background-color: #f8f9fa !important; }
+
+/* ------------------------------------------
+   Formularios y Botones - SIN SALTOS
+   ------------------------------------------ */
+.form-control, .form-select {
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    font-weight: 500;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.15); /* Solo el brillo, sin salto */
+    outline: none;
+}
+
+.btn {
+    border-radius: 8px;
+    font-weight: 700;
+    border: none;
+    transition: background-color 0.2s; /* Solo cambia de color, no salta */
+}
+
+/* ------------------------------------------
+   Acordeones Suaves
+   ------------------------------------------ */
+.accordion-collapse { transition: height 0.3s ease-in-out; }
+.accordion-button:not(.collapsed) { background-color: #fffaf0; color: #000; box-shadow: none; }
+.accordion-button:focus { box-shadow: none; border-color: rgba(0,0,0,.125); }

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <a href="/menu" class="btn btn-dark fw-bold"><i class="bi bi-arrow-left-circle"></i> Volver al Menú</a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12 text-center">
+        <h2 class="fw-bold">Armar Combo: <span class="text-danger" style="text-shadow: 1px 1px 2px #000;">{{ combo.nombre }}</span></h2>
+        <p class="text-muted">Selecciona cuántas unidades de cada producto del menú incluye este súper combo.</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow-lg" style="border: none; border-radius: 10px; overflow: hidden;">
+            <!-- Cabecera roja con gradiente -->
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; border: none;">
+                <span><i class="bi bi-box2-heart-fill"></i> Productos Disponibles en el Menú</span>
+            </div>
+            
+            <div class="card-body p-0">
+                <form action="/armar_combo/{{ combo.id }}" method="POST" id="formComboMasivo">
+                    <!-- DIV CON SCROLL -->
+                    <div class="table-responsive" style="max-height: 55vh; overflow-y: auto;">
+                        <table class="table table-hover table-striped m-0">
+                            <thead class="table-dark sticky-top">
+                                <tr>
+                                    <th>Categoría</th>
+                                    <th>Producto</th>
+                                    <th class="text-center" style="width: 250px;">Cantidad que trae el combo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for prod in productos_normales %}
+                                <tr>
+                                    <td class="align-middle"><span class="badge bg-secondary">{{ prod.categoria.nombre }}</span></td>
+                                    <td class="align-middle fw-bold">{{ prod.nombre }}</td>
+                                    <td class="align-middle text-center">
+                                        <!-- Inputs rellenados automáticamente -->
+                                        <input type="number" min="0" step="1" 
+                                               name="prod_{{ prod.id }}" 
+                                               class="form-control text-center fw-bold" 
+                                               style="border-color: #dc3545; background-color: #fff5f5;" 
+                                               value="{{ cantidades_actuales.get(prod.id, '') }}" 
+                                               placeholder="0">
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center py-4 text-muted">No hay productos normales registrados.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="card-footer bg-light text-end p-3 border-top">
+                        <button type="submit" class="btn btn-lg btn-danger fw-bold px-5 text-white shadow">
+                            GUARDAR COMBO MASIVO <i class="bi bi-check2-all"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

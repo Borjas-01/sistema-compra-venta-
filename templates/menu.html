@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+
+<div class="row">
+    <!-- ========================================== -->
+    <!-- COLUMNA IZQUIERDA (FORMULARIOS) - 4 ESPACIOS -->
+    <!-- ========================================== -->
+    <div class="col-md-4">
+        
+        <!-- Formulario 1: Nueva Categoría (Fijo) -->
+        <div class="card shadow-sm mb-4" style="border: none;">
+            <div class="card-header text-warning fw-bold" style="background-color: #1a1a1a;">
+                <i class="bi bi-folder-plus"></i> Nueva Categoría
+            </div>
+            <div class="card-body bg-white border border-secondary border-top-0" style="border-radius: 0 0 12px 12px;">
+                <form action="/menu" method="POST">
+                    <input type="hidden" name="tipo_form" value="categoria">
+                    <div class="mb-3">
+                        <input type="text" name="nombre_categoria" class="form-control" placeholder="Ej. Hamburguesas..." required>
+                    </div>
+                    <button type="submit" class="btn w-100 fw-bold" style="background-color: #ffc107; color: #000;">Crear Categoría</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ACORDEÓN DE ACCIONES (Animado) -->
+        <div class="accordion shadow-sm mb-4" id="accordionFormularios" style="border-radius: 12px; overflow: hidden;">
+            
+            <!-- Sección: Borrar Categorías -->
+            <div class="accordion-item" style="border: none; border-bottom: 2px solid #f4f6f9;">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed bg-danger text-white fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCategorias" style="box-shadow: none;">
+                        <i class="bi bi-tags-fill me-2"></i> Borrar Categorías
+                    </button>
+                </h2>
+                <div id="collapseCategorias" class="accordion-collapse collapse" data-bs-parent="#accordionFormularios">
+                    <div class="accordion-body p-0 border border-danger border-top-0">
+                        <ul class="list-group list-group-flush">
+                            {% for cat in categorias %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ cat.nombre }}
+                                <a href="/eliminar_categoria/{{ cat.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Borrar categoría?');"><i class="bi bi-trash"></i></a>
+                            </li>
+                            {% else %}
+                            <li class="list-group-item text-muted small">No hay categorías.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Añadir Nuevo Producto -->
+            <div class="accordion-item" style="border: none;">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed text-warning fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseNuevoProd" style="background-color: #1a1a1a; box-shadow: none;">
+                        <i class="bi bi-cart-plus-fill me-2"></i> Añadir Nuevo Producto
+                    </button>
+                </h2>
+                <div id="collapseNuevoProd" class="accordion-collapse collapse" data-bs-parent="#accordionFormularios">
+                    <div class="accordion-body bg-white border border-dark border-top-0">
+                        <form action="/menu" method="POST">
+                            <input type="hidden" name="tipo_form" value="producto">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Categoría</label>
+                                <select name="categoria_id" class="form-select" required>
+                                    <option value="">Selecciona una...</option>
+                                    {% for cat in categorias %}
+                                        <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Nombre del Producto</label>
+                                <input type="text" name="nombre_producto" class="form-control" placeholder="Ej. Perro Especial" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Precio (USD $)</label>
+                                <input type="number" step="0.01" name="precio_usd" class="form-control" placeholder="0.00" required>
+                            </div>
+                            <!-- Switch de Combo -->
+                            <div class="form-check form-switch mb-4 mt-3 bg-light p-2 rounded border border-warning">
+                                <input class="form-check-input ms-1" type="checkbox" name="es_combo" id="switchCombo" value="si" style="cursor: pointer;">
+                                <label class="form-check-label fw-bold ms-2 text-dark small" for="switchCombo" style="cursor: pointer;">
+                                    <i class="bi bi-box2-heart-fill text-danger"></i> ¿Esto es un COMBO?
+                                </label>
+                            </div>
+                            <button type="submit" class="btn w-100 fw-bold" style="background-color: #ffc107; color: #000;">Guardar <i class="bi bi-save"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+        </div> <!-- Fin Acordeón -->
+    </div> <!-- FIN COLUMNA IZQUIERDA -->
+
+    <!-- ========================================== -->
+    <!-- COLUMNA DERECHA (TABLA) - 8 ESPACIOS -->
+    <!-- ========================================== -->
+    <div class="col-md-8">
+        <div class="card shadow-sm" style="border: none; border-radius: 10px; overflow: hidden;">
+            <div class="card-header fw-bold" style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); color: #ffc107;">
+                <i class="bi bi-card-list"></i> Menú Actual
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped m-0">
+                        <thead style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); color: #ffc107;">
+                        <tr>
+                            <th>Categoría</th>
+                            <th>Producto</th>
+                            <th>Precio ($)</th>
+                            <th class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prod in productos %}
+                        <tr>
+                            <td class="align-middle"><span class="badge bg-secondary">{{ prod.categoria.nombre }}</span></td>
+                            <td class="align-middle fw-bold">{{ prod.nombre }}</td>
+                            <td class="align-middle text-success fw-bold">${{ "%.2f"|format(prod.precio_usd) }}</td>
+                            <td class="text-end pe-2">
+                                
+                                {% if prod.es_combo %}
+                                    <a href="/armar_combo/{{ prod.id }}" class="btn btn-sm text-white fw-bold me-1 shadow-sm" style="background-color: #dc3545;" title="Armar Combo"><i class="bi bi-box2-heart-fill"></i></a>
+                                {% else %}
+                                    <a href="/receta/{{ prod.id }}" class="btn btn-sm btn-warning fw-bold me-1 shadow-sm text-dark" title="Receta de Ingredientes"><i class="bi bi-egg-fried"></i></a>
+                                {% endif %}
+
+                                <!-- Botón Editar Precio -->
+                                <button type="button" class="btn btn-sm btn-info text-white fw-bold shadow-sm me-1" data-bs-toggle="modal" data-bs-target="#modalPrecio{{ prod.id }}" title="Editar Precio"><i class="bi bi-pencil-square"></i></button>
+
+                                <!-- Botón Eliminar -->
+                                <a href="/eliminar_producto/{{ prod.id }}" class="btn btn-sm btn-danger fw-bold shadow-sm" onclick="return confirm('¿Seguro que quieres borrar este producto/combo del menú?');" title="Eliminar"><i class="bi bi-trash"></i></a>
+
+                                <!-- Modal Editar Precio -->
+                                <div class="modal fade text-start" id="modalPrecio{{ prod.id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-sm">
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-dark text-warning">
+                                                <h5 class="modal-title fs-6">Editar Precio: {{ prod.nombre }}</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <form action="/editar_precio/{{ prod.id }}" method="POST">
+                                                <div class="modal-body text-start">
+                                                    <label class="fw-bold">Nuevo Precio ($)</label>
+                                                    <input type="number" step="0.01" name="nuevo_precio" class="form-control" value="{{ prod.precio_usd }}" required>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="submit" class="btn btn-warning w-100 fw-bold">Actualizar</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div> <!-- FIN COLUMNA DERECHA -->
+
+</div>
+{% endblock %}

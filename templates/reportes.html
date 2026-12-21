@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-end border-bottom pb-2" style="border-color: #ffc107 !important;">
+        <h2 class="m-0" style="color: #ffc107;"><i class="bi bi-bar-chart-fill"></i> Panel de Reportes</h2>
+        <button class="btn btn-outline-secondary btn-sm" onclick="togglePrivacidad()" id="btnPrivacidad">
+            <i class="bi bi-eye-slash-fill"></i> Revelar Montos
+        </button>
+    </div>
+</div>
+
+<!-- TARJETAS DE RESUMEN -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card shadow" style="background-color: #1a1a1a; border-left: 8px solid #0dcaf0;">
+            <div class="card-body p-3">
+                <h6 class="card-title text-info fw-bold"><i class="bi bi-graph-up-arrow"></i> Ingresos (Mes)</h6>
+                <h3 class="fw-bold text-white monto-secreto" data-real="${{ "%.2f"|format(total_usd_mes) }}">****</h3>
+                <p class="text-white-50 small mb-0">Total facturado</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card shadow" style="background-color: #1a1a1a; border-left: 8px solid #dc3545;">
+            <div class="card-body p-3">
+                <h6 class="card-title text-danger fw-bold"><i class="bi bi-cart-dash"></i> Gastos (Mes)</h6>
+                <h3 class="fw-bold text-white monto-secreto" data-real="${{ "%.2f"|format(total_gastos_mes) }}">****</h3>
+                <p class="text-white-50 small mb-0">Compras de mercancía</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        {% if ganancia_neta_mes >= 0 %}
+            <div class="card shadow" style="background-color: #1a1a1a; border-left: 8px solid #198754;">
+                <div class="card-body p-3">
+                    <h6 class="card-title fw-bold text-success"><i class="bi bi-cash-coin"></i> Ganancia Neta</h6>
+                    <h3 class="fw-bold text-white monto-secreto" data-real="${{ "%.2f"|format(ganancia_neta_mes) }}">****</h3>
+                    <p class="text-white-50 small mb-0">Ingresos menos Gastos</p>
+                </div>
+            </div>
+        {% else %}
+            <div class="card shadow" style="background-color: #1a1a1a; border-left: 8px solid #dc3545;">
+                <div class="card-body p-3">
+                    <h6 class="card-title fw-bold text-danger"><i class="bi bi-graph-down-arrow"></i> Pérdida Neta</h6>
+                    <h3 class="fw-bold text-white monto-secreto" data-real="${{ "%.2f"|format(ganancia_neta_mes) }}">****</h3>
+                    <p class="text-white-50 small mb-0">Cuidado: Gastos superan ingresos</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow" style="background-color: #1a1a1a; border-left: 8px solid #ffc107;">
+            <div class="card-body p-3">
+                <h6 class="card-title text-warning fw-bold"><i class="bi bi-bank"></i> T. Histórico</h6>
+                <h3 class="fw-bold text-white monto-secreto" data-real="${{ "%.2f"|format(total_usd_historico) }}">****</h3>
+                <p class="text-white-50 small mb-0">Ventas desde el inicio</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- ========================================== -->
+    <!-- PANEL DE COMPARACIÓN DE DÍAS (NUEVO) -->
+    <!-- ========================================== -->
+    <div class="col-md-3 mb-4">
+        <div class="card shadow-sm h-100" style="border: none;">
+            <div class="card-header bg-dark text-warning fw-bold"><i class="bi bi-arrow-left-right"></i> Comparar Ventas</div>
+            <div class="card-body bg-light">
+                <form action="/reportes" method="GET">
+                    <div class="mb-2">
+                        <label class="small fw-bold">Día 1:</label>
+                        <input type="date" name="dia1" class="form-control form-control-sm border-secondary" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold">Día 2:</label>
+                        <input type="date" name="dia2" class="form-control form-control-sm border-secondary" required>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-dark w-100 fw-bold text-warning">Comparar Días</button>
+                </form>
+
+                {% if comparacion %}
+                <hr>
+                <div class="p-2 border border-warning rounded bg-white">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>{{ comparacion.dia1 }}</span> <strong class="text-success">${{ "%.2f"|format(comparacion.total_d1) }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-2">
+                        <span>{{ comparacion.dia2 }}</span> <strong class="text-success">${{ "%.2f"|format(comparacion.total_d2) }}</strong>
+                    </div>
+                    <div class="alert alert-warning p-2 text-center m-0 small">
+                        {% if comparacion.ganador == 'Empate' %}
+                            <strong>Empate!</strong>
+                        {% else %}
+                            Ganó <strong>{{ comparacion.ganador }}</strong> por <strong>${{ "%.2f"|format(comparacion.diferencia) }}</strong>
+                        {% endif %}
+                        <br><a href="/reportes"class="btn btn-outline-secondary btn-sm w-100 mt-2 fw-semibold"><i class="bi bi-eraser me-1"></i>Limpiar comparación</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- HISTORIAL ANIDADO (MESES -> DÍAS) + BUSCADOR -->
+    <!-- ========================================== -->
+    <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="m-0 text-dark"><i class="bi bi-journal-check text-warning"></i> Historial Detallado</h5>
+            
+            <!-- EL BUSCADOR DE FECHAS -->
+            <div class="input-group input-group-sm w-auto shadow-sm">
+                <span class="input-group-text bg-dark text-warning"><i class="bi bi-search"></i> Filtrar:</span>
+                <input type="date" id="filtroFecha" class="form-control border-dark" onchange="filtrarHistorial()">
+                <button class="btn btn-outline-danger" type="button" onclick="limpiarFiltro()" title="Limpiar Búsqueda"><i class="bi bi-x-lg"></i></button>
+            </div>
+        </div>
+        
+        <div class="accordion accordion-flush shadow-sm border border-secondary" id="accordionMeses">
+            {% for mes_nombre, datos_mes in historial_agrupado.items() %}
+            <!-- ACORDEÓN EXTERNO: LOS MESES -->
+            <div class="accordion-item bg-dark border-bottom border-warning">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed bg-dark text-warning fs-5" type="button" data-bs-toggle="collapse" data-bs-target="#mes-{{ loop.index }}">
+                        <i class="bi bi-calendar3 me-2"></i> <strong>{{ mes_nombre }}</strong>
+                        <span class="ms-auto me-3 text-white fw-bold">Total: ${{ "%.2f"|format(datos_mes.total_usd) }}</span>
+                    </button>
+                </h2>
+                <div id="mes-{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#accordionMeses">
+                    <div class="accordion-body p-2 bg-light">
+                        
+                        <!-- ACORDEÓN INTERNO: LOS DÍAS DE ESE MES -->
+                        <div class="accordion accordion-flush" id="accordionDias-{{ loop.index }}">
+                            {% set mes_index = loop.index %}
+                            {% for fecha_dia, datos_dia in datos_mes.dias.items() %}
+                            <div class="accordion-item border mb-1">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed bg-white text-dark d-flex justify-content-between p-3" type="button" data-bs-toggle="collapse" data-bs-target="#dia-{{ mes_index }}-{{ loop.index }}">
+                                        <div>
+                                            <strong>📅 {{ fecha_dia }}</strong> &nbsp; 
+                                            <span class="badge bg-secondary ms-2">{{ datos_dia.ventas|length }} ventas</span>
+                                        </div>
+                                        <div class="ms-auto me-2 text-end">
+                                            <span class="text-success fw-bold me-2">${{ "%.2f"|format(datos_dia.total_usd) }}</span>
+                                            <span class="text-muted small">{{ "%.2f"|format(datos_dia.total_bs) }} Bs</span>
+                                        </div>
+                                    </button>
+                                </h2>
+                                <div id="dia-{{ mes_index }}-{{ loop.index }}" class="accordion-collapse collapse">
+                                    <div class="accordion-body p-0">
+                                        <!-- LA TABLA DE VENTAS DEL DÍA -->
+                                        <table class="table table-sm table-hover m-0">
+                                            <thead class="table-secondary">
+                                                <tr>
+                                                    <th># Ticket</th>
+                                                    <th>Hora</th>
+                                                    <th>Total ($)</th>
+                                                    <th>Total (Bs)</th>
+                                                    <th>Tasa BCV</th>
+                                                    <th>Pago</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for venta in datos_dia.ventas %}
+                                                <tr>
+                                                    <td class="fw-bold text-muted">000{{ venta.id }}</td>
+                                                    <td>{{ venta.fecha.strftime('%I:%M %p') }}</td>
+                                                    <td class="text-success fw-bold">${{ "%.2f"|format(venta.total_usd) }}</td>
+                                                    <td>{{ "%.2f"|format(venta.total_bs) }}</td>
+                                                    <td><small>{{ venta.tasa_bcv_dia }}</small></td>
+                                                    <td><span class="badge bg-secondary">{{ venta.metodo_pago }}</span></td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            {% else %}
+                <div class="p-4 text-center text-muted bg-white"><i class="bi bi-folder-x fs-1"></i><br>No hay ventas registradas en el sistema.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    let montosOcultos = true;
+    function togglePrivacidad() {
+        const elementos = document.querySelectorAll('.monto-secreto');
+        const btn = document.getElementById('btnPrivacidad');
+        
+        elementos.forEach(el => {
+            el.innerText = montosOcultos ? el.getAttribute('data-real') : '****';
+        });
+
+        if (montosOcultos) {
+            btn.innerHTML = '<i class="bi bi-eye-fill"></i> Ocultar Montos';
+            btn.classList.replace('btn-outline-secondary', 'btn-outline-danger');
+        } else {
+            btn.innerHTML = '<i class="bi bi-eye-slash-fill"></i> Revelar Montos';
+            btn.classList.replace('btn-outline-danger', 'btn-outline-secondary');
+        }
+        montosOcultos = !montosOcultos;
+    }
+
+    // --- MAGIA: BUSCADOR POR FECHA EN VIVO ---
+    function filtrarHistorial() {
+        let fechaBuscada = document.getElementById('filtroFecha').value;
+        if (!fechaBuscada) { limpiarFiltro(); return; }
+
+        let algunResultado = false;
+
+        // Escondemos TODOS los meses primero
+        document.querySelectorAll('#accordionMeses > .accordion-item').forEach(mesDiv => {
+            mesDiv.style.display = 'none';
+            
+            // Revisamos los días dentro del mes
+            let diasDelMes = mesDiv.querySelectorAll('.accordion-collapse .accordion-item');
+            diasDelMes.forEach(diaDiv => {
+                // Buscamos si el texto de la fecha (Ej: "📅 2026-08-01") coincide con lo buscado
+                let textoDia = diaDiv.querySelector('.accordion-header strong').innerText;
+                
+                if (textoDia.includes(fechaBuscada)) {
+                    // Si coincide: Mostramos el día, mostramos el mes papá, y abrimos el acordeón
+                    diaDiv.style.display = 'block';
+                    mesDiv.style.display = 'block';
+                    
+                    // Abrimos el día automáticamente para que vea la tabla (opcional)
+                    let botonDia = diaDiv.querySelector('.accordion-button');
+                    if(botonDia.classList.contains('collapsed')) botonDia.click();
+                    
+                    algunResultado = true;
+                } else {
+                    diaDiv.style.display = 'none'; // Escondemos los días que no coinciden
+                }
+            });
+
+            // Si el mes se quedó vacío, lo dejamos oculto. Si tiene resultados, lo abrimos.
+            if(mesDiv.style.display === 'block') {
+                let botonMes = mesDiv.querySelector('.accordion-button');
+                if(botonMes.classList.contains('collapsed')) botonMes.click();
+            }
+        });
+
+        // Si no encontró nada, tiramos una alerta pequeña
+        if(!algunResultado) {
+            alert("No hay ventas registradas en la fecha: " + fechaBuscada);
+            limpiarFiltro();
+        }
+    }
+
+    function limpiarFiltro() {
+        document.getElementById('filtroFecha').value = '';
+        // Volvemos a mostrar todo como estaba
+        document.querySelectorAll('#accordionMeses > .accordion-item').forEach(mesDiv => {
+            mesDiv.style.display = 'block';
+            mesDiv.querySelectorAll('.accordion-collapse .accordion-item').forEach(diaDiv => {
+                diaDiv.style.display = 'block';
+            });
+        });
+    }
+    
+</script>
+{% endblock %}

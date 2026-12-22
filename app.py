@@ -9,13 +9,29 @@ import os
 import json
 from sqlalchemy import text # <- AGREGA ESTO
 from datetime import datetime
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 
 # --- CONFIGURACIÓN DE LA BASE DE DATOS ---
-# Aquí le decimos que use SQLite y que llame al archivo "sistema_comida.db"
-# Esta es la mejor opción para que esa Celeron no sufra, xd.
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///sistema_comida.db'
+# Lee DATABASE_URL desde el entorno/.env (Supabase PostgreSQL).
+# Si no está definida, usa SQLite local como respaldo.
+database_url = os.getenv('DATABASE_URL', '').strip()
+if database_url.startswith('postgres://'):
+    database_url = database_url.replace('postgres://', 'postgresql://', 1)
+
+if database_url:
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+    if not database_url.startswith('sqlite'):
+        app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+            'pool_pre_ping': True,
+            'pool_recycle': 300,
+        }
+else:
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///sistema_comida.db'
+
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.secret_key = 'clave_super_secreta_tesis_xd' # Esto permite enviar mensajes de error a la pantalla
 

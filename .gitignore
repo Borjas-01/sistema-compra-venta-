@@ -1,25 +1,19 @@
+# Variables de entorno y secretos
+.env
+.env.*
+
 # Entorno virtual
 env/
 venv/
 .venv/
 
-# Caché de Python
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Base de datos local y respaldos
+# Base de datos local SQLite
 instance/
 *.db
 *.sqlite
 *.sqlite3
-
-# Variables de entorno y configuración local
-.env
-.env.local
-
-# Editores y sistema operativo
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db

@@ -232,7 +232,12 @@ def gestionar_menu():
             nombre_prod = request.form['nombre_producto']
             precio = float(request.form['precio_usd'])
             # Leemos si marcaron la casilla (si no la marcan, get devuelve None)
-            es_combo_marcado = True if request.form.get('es_combo') == 'si' else False
+           
+            es_combo_marcado = bool(request.form.get('es_combo'))
+            if str(cat_id) == '3':
+                es_combo_marcado = True
+
+
             
             nuevo_producto = Producto(
                 categoria_id=cat_id, 
@@ -243,7 +248,7 @@ def gestionar_menu():
             db.session.add(nuevo_producto)
             db.session.commit()
 
-            # Si mandaron el formulario de Categoría
+            #¿ Si mandaron el formulario de Categoría
         if tipo_form == 'categoria':
             nombre_cat = request.form['nombre_categoria']
             nueva_categoria = Categoria(nombre=nombre_cat)

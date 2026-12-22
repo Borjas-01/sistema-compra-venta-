@@ -39,34 +39,36 @@ app.secret_key = 'clave_super_secreta_tesis_xd' # Esto permite enviar mensajes d
 db.init_app(app)
 
 # ¡EL TRUCO MÁGICO! 
-with app.app_context():
-    db.create_all()
-    
-    # 1. TRUCO PARA ACTUALIZAR USUARIOS (Preguntas de seguridad)
-    try:
-        db.session.execute(text("ALTER TABLE usuario ADD COLUMN pregunta_1 VARCHAR(150) DEFAULT '¿Color favorito?'"))
-        db.session.execute(text("ALTER TABLE usuario ADD COLUMN respuesta_1 VARCHAR(150) DEFAULT 'ninguno'"))
-        db.session.execute(text("ALTER TABLE usuario ADD COLUMN pregunta_2 VARCHAR(150) DEFAULT '¿Nombre de tu mascota?'"))
-        db.session.execute(text("ALTER TABLE usuario ADD COLUMN respuesta_2 VARCHAR(150) DEFAULT 'ninguno'"))
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback() 
+if not os.environ.get('VERCEL'):
 
-    # 2. TRUCO PARA ACTUALIZAR VENTAS (Notas de cocina) - ¡AHORA SÍ INDEPENDIENTE!
-    try:
-        db.session.execute(text("ALTER TABLE venta ADD COLUMN notas VARCHAR(255) DEFAULT ''"))
-        db.session.commit()
-        print("¡Columna 'notas' agregada a la base de datos con éxito!")
-    except Exception as e:
-        db.session.rollback()
+    with app.app_context():
+        db.create_all()
+        
+        # 1. TRUCO PARA ACTUALIZAR USUARIOS (Preguntas de seguridad)
+        try:
+            db.session.execute(text("ALTER TABLE usuario ADD COLUMN pregunta_1 VARCHAR(150) DEFAULT '¿Color favorito?'"))
+            db.session.execute(text("ALTER TABLE usuario ADD COLUMN respuesta_1 VARCHAR(150) DEFAULT 'ninguno'"))
+            db.session.execute(text("ALTER TABLE usuario ADD COLUMN pregunta_2 VARCHAR(150) DEFAULT '¿Nombre de tu mascota?'"))
+            db.session.execute(text("ALTER TABLE usuario ADD COLUMN respuesta_2 VARCHAR(150) DEFAULT 'ninguno'"))
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback() 
 
-    # Creación de usuarios por defecto (jefe y caja1)
-    if not Usuario.query.first():
-        admin = Usuario(username="jefe", password_hash=generate_password_hash("1234"), rol="admin")
-        cajero = Usuario(username="caja1", password_hash=generate_password_hash("1234"), rol="cajero")
-        db.session.add(admin)
-        db.session.add(cajero)
-        db.session.commit()
+        # 2. TRUCO PARA ACTUALIZAR VENTAS (Notas de cocina) - ¡AHORA SÍ INDEPENDIENTE!
+        try:
+            db.session.execute(text("ALTER TABLE venta ADD COLUMN notas VARCHAR(255) DEFAULT ''"))
+            db.session.commit()
+            print("¡Columna 'notas' agregada a la base de datos con éxito!")
+        except Exception as e:
+            db.session.rollback()
+
+        # Creación de usuarios por defecto (jefe y caja1)
+        if not Usuario.query.first():
+            admin = Usuario(username="jefe", password_hash=generate_password_hash("1234"), rol="admin")
+            cajero = Usuario(username="caja1", password_hash=generate_password_hash("1234"), rol="cajero")
+            db.session.add(admin)
+            db.session.add(cajero)
+            db.session.commit()
 
 # --- LOS VIGILANTES DE SEGURIDAD ---
 def login_required(f):
